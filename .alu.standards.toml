@@ -1,0 +1,23 @@
+# Applied by ailura; see `ailura standards init`.
+# This file records how this repository adopts the GitHub standard.
+version = "v1.0.0"
+repo = "ailuracollective/standards"
+
+[policy]
+enabled = true
+status_comment = true
+comment_author = "AiluraKitty"
+comment_token = "AILURA_PR_COMPLIANCE_TOKEN"
+
+[codeowners]
+mode = "owners"
+owners = ["@SiddharthaGF"]
+
+[release]
+tool = "release-please"
+
+[deploy]
+enabled = true
+
+[conventions]
+organization = true

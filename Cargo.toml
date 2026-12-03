@@ -1,0 +1,57 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+
+[workspace.dependencies]
+# Package `core` deliberately ships its library as `ailura_core`: a lib target
+# named `core` would shadow the language's own `core` crate in every consumer
+# and break derive macros that expand to `::core::...` paths.
+core = { path = "crates/core" }
+standards = { path = "crates/standards" }
+
+# Command line parsing.
+clap = { version = "4", features = ["derive"] }
+
+# Interactive prompts for `standards init`.
+inquire = "0.9"
+
+# Serialization for GitHub API responses.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Async runtime and HTTP.
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "time",
+    "sync",
+    "fs",
+    "process",
+    "io-util",
+    "net",
+    "signal",
+] }
+# rustls instead of native-tls so the binary does not need OpenSSL on the host.
+reqwest = { version = "0.13", default-features = false, features = [
+    "rustls",
+    "json",
+    "gzip",
+    "http2",
+] }
+
+# Error handling.
+thiserror = "2"
+
+# Version snapshots are downloaded as .tar.gz.
+flate2 = "1"
+tar = "0.4"
+
+# The per-repository `.alu.standards.toml` record. `toml_edit` is used instead of
+# `toml`'s `Value` because it preserves comments and key order when rewritten.
+toml_edit = "0.25"
+

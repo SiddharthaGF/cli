@@ -1,0 +1,13 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["standards"]
+# Ships the `standards` command group in the `ailura`/`ail` binaries.
+standards = ["core/standards"]
+
+[dependencies]
+core = { workspace = true }

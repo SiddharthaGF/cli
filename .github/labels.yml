@@ -1,0 +1,129 @@
+---
+# Shared GitHub Labels — keep this file synchronized across projects.
+#
+# A manifest, not workflow input: GitHub does not read it, and editing it changes no remote.
+# Each repository holds its own copy; edits here do not propagate.
+#
+# Apply from the repository root (diff against the remote to audit; `--force` never prunes):
+#
+#   yq -r '.[] | "gh label create \"\(.name)\" --color \"\(.color)\" --description \"\(.description)\" --force"' \
+#     .github/labels.yml | sh
+#
+# Quote every color: unquoted, a resolver may read it as a number (`yq` turns `000000`
+# into 0).
+#
+# `type:*` has five members, deliberately without `type:breaking-change`.
+# `complexity:*` has four members; issues carry at most one, and `status:ready`
+# requires exactly one.
+
+- name: "type:bug"
+  color: "D73A4A"
+  description: "[Ailura] Something is not working as expected."
+
+- name: "type:feature"
+  color: "0075CA"
+  description: "[Ailura] A new capability or user-facing functionality."
+
+- name: "type:improvement"
+  color: "A2EEEF"
+  description: "[Ailura] An improvement to existing functionality."
+
+- name: "type:task"
+  color: "7057FF"
+  description: "[Ailura] A defined piece of work that does not represent a feature or bug."
+
+- name: "type:documentation"
+  color: "0075CA"
+  description: "[Ailura] Changes or additions to documentation."
+
+- name: "status:needs-review"
+  color: "5319E7"
+  description: "[Ailura] The issue or proposed solution requires review before proceeding."
+
+- name: "status:ready"
+  color: "0E8A16"
+  description: "[Ailura] The issue is sufficiently defined, classified, and ready to be worked on."
+
+- name: "complexity:low"
+  color: "0E8A16"
+  description: "[Ailura] Scope and approach are clear; implementation risk is low with no significant unknowns."
+
+- name: "complexity:medium"
+  color: "FBCA04"
+  description: "[Ailura] Scope is understood, but work involves bounded design choices or limited coordination."
+
+- name: "complexity:high"
+  color: "D93F0B"
+  description: "[Ailura] Scope or approach has significant unknowns, cross-cutting impact, or elevated risk."
+
+- name: "complexity:unknown"
+  color: "BFD4F2"
+  description: "[Ailura] Evidence is insufficient to classify; use until evidence supports low, medium, or high."
+
+- name: "scope:testing"
+  color: "FBCA04"
+  description: "[Ailura] Primarily affects automated or manual testing."
+
+- name: "scope:documentation"
+  color: "0075CA"
+  description: "[Ailura] Primarily affects documentation or project guidance."
+
+- name: "priority:critical"
+  color: "B60205"
+  description: "[Ailura] Requires immediate attention because it critically impacts the project."
+
+- name: "priority:high"
+  color: "D93F0B"
+  description: "[Ailura] Should be addressed with high priority."
+
+- name: "priority:medium"
+  color: "FBCA04"
+  description: "[Ailura] Normal priority work that should be addressed as planned."
+
+- name: "priority:low"
+  color: "0E8A16"
+  description: "[Ailura] Useful work that can be deferred when higher priorities exist."
+
+- name: "ai:trigger"
+  color: "0E8A16"
+  description: "[Ailura] Trigger AI factory agent."
+
+- name: "ai:queued"
+  color: "CFD3D7"
+  description: "[Ailura] Accepted work awaiting execution, including scheduled retries."
+
+- name: "ai:processing"
+  color: "1D76DB"
+  description: "[Ailura] Active execution."
+
+- name: "ai:blocked"
+  color: "B60205"
+  description: "[Ailura] An unmet prerequisite prevents progress."
+
+- name: "ai:waiting"
+  color: "FBCA04"
+  description: "[Ailura] Waiting for an external condition without human intervention."
+
+- name: "ai:needs-input"
+  color: "D93F0B"
+  description: "[Ailura] Human information or a decision is required."
+
+- name: "ai:failed"
+  color: "B60205"
+  description: "[Ailura] Unsuccessful terminal outcome with no automatic retry pending."
+
+- name: "ai:cancelled"
+  color: "6E7781"
+  description: "[Ailura] Confirmed cancellation."
+
+- name: "ai:completed"
+  color: "0E8A16"
+  description: "[Ailura] Successful automated work, independent of merge or issue closure."
+
+- name: "release:pending"
+  color: "675300"
+  description: "[Ailura] Release PR pending merge."
+
+- name: "release:tagged"
+  color: "73e6ae"
+  description: "[Ailura] Already included in a tagged release."
