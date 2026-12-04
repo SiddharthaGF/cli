@@ -14,11 +14,26 @@ pub(crate) fn fold_common(
         adoption.codeowners = CodeownersMode::Owners(request.codeowners.clone());
     }
 
-    if request.no_policy {
-        adoption.policy = false;
+    use ailura_core::args::resolve_bool_precedence;
+    let (v, _) = resolve_bool_precedence(
+        request.policy,
+        request.no_policy,
+        None,
+        Some(adoption.policy),
+    )
+    .map_err(|e| Error::Prompt(e.to_string()))?;
+    if let Some(v) = v {
+        adoption.policy = v;
     }
-    if request.status_comment {
-        adoption.status_comment = true;
+    let (v, _) = resolve_bool_precedence(
+        request.status_comment,
+        request.no_status_comment,
+        None,
+        Some(adoption.status_comment),
+    )
+    .map_err(|e| Error::Prompt(e.to_string()))?;
+    if let Some(v) = v {
+        adoption.status_comment = v;
     }
     if let Some(author) = &request.comment_author {
         adoption.comment_author = author.clone();
@@ -26,14 +41,35 @@ pub(crate) fn fold_common(
     if let Some(token) = &request.comment_token {
         adoption.comment_token = token.clone();
     }
-    if request.release {
-        adoption.release = "release-please".to_string();
+    let (v, _) = resolve_bool_precedence(
+        request.release,
+        request.no_release,
+        None,
+        Some(adoption.uses_release_please()),
+    )
+    .map_err(|e| Error::Prompt(e.to_string()))?;
+    if let Some(v) = v {
+        adoption.release = if v { "release-please" } else { "none" }.to_string();
     }
-    if request.deploy {
-        adoption.deploy = true;
+    let (v, _) = resolve_bool_precedence(
+        request.deploy,
+        request.no_deploy,
+        None,
+        Some(adoption.deploy),
+    )
+    .map_err(|e| Error::Prompt(e.to_string()))?;
+    if let Some(v) = v {
+        adoption.deploy = v;
     }
-    if request.no_conventions {
-        adoption.conventions = false;
+    let (v, _) = resolve_bool_precedence(
+        request.conventions,
+        request.no_conventions,
+        None,
+        Some(adoption.conventions),
+    )
+    .map_err(|e| Error::Prompt(e.to_string()))?;
+    if let Some(v) = v {
+        adoption.conventions = v;
     }
 
     Ok(())
@@ -54,14 +90,20 @@ mod tests {
         InitRequest {
             path: std::path::PathBuf::from("."),
             non_interactive: true,
+            interactive: false,
             codeowners: Vec::new(),
             no_codeowners: false,
+            policy: false,
             no_policy: false,
             status_comment: false,
+            no_status_comment: false,
             comment_author: None,
             comment_token: None,
             release: false,
+            no_release: false,
             deploy: false,
+            no_deploy: false,
+            conventions: false,
             no_conventions: false,
             dry_run: false,
             force: false,
@@ -150,5 +192,48 @@ mod tests {
         let err = fold_common(&mut adoption, &CommonRequest::from(&request))
             .expect_err("must be rejected");
         assert!(err.to_string().contains("acme/core"), "{err}");
+    }
+
+    #[test]
+    fn absence_preserves_existing_record() {
+        let temp = TempDir::new();
+        fs::write(
+            temp.path().join(".alu.standards.toml"),
+            "version = \"v0.5.0\"\n\n[policy]\nenabled = true\nstatus_comment = false\n\n[release]\ntool = \"release-please\"\n\n[deploy]\nenabled = true\n\n[conventions]\norganization = true\n",
+        )
+        .expect("write");
+        let (_config, mut adoption) = adoption_from(&temp);
+        // all flags absent
+        fold_common(&mut adoption, &CommonRequest::from(&request())).expect("flags");
+        assert!(adoption.policy);
+        assert!(!adoption.status_comment);
+        assert_eq!(adoption.release, "release-please");
+        assert!(adoption.deploy);
+        assert!(adoption.conventions);
+    }
+
+    #[test]
+    fn negative_flag_sets_false_same_as_no_answer() {
+        let temp = TempDir::new();
+        let (_config, mut adoption) = adoption_from(&temp);
+        let mut req = request();
+        req.no_deploy = true;
+        fold_common(&mut adoption, &CommonRequest::from(&req)).expect("flags");
+        assert!(!adoption.deploy);
+    }
+
+    #[test]
+    fn explicit_positive_overrides_record() {
+        let temp = TempDir::new();
+        fs::write(
+            temp.path().join(".alu.standards.toml"),
+            "version = \"v0.5.0\"\n\n[policy]\nenabled = false\n",
+        )
+        .expect("write");
+        let (_config, mut adoption) = adoption_from(&temp);
+        let mut req = request();
+        req.policy = true;
+        fold_common(&mut adoption, &CommonRequest::from(&req)).expect("flags");
+        assert!(adoption.policy);
     }
 }

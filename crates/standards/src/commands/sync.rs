@@ -3,7 +3,7 @@
 use std::io::{IsTerminal, Write};
 use std::path::Path;
 
-use inquire::Select;
+use ailura_core::{InquirePrompter, Prompter};
 
 use crate::Error;
 use crate::cli::{Standards, SyncRequest};
@@ -13,6 +13,7 @@ mod confirm;
 mod execute;
 mod plan;
 mod report;
+pub(crate) mod schema;
 mod target;
 
 use execute::{GhLabelRemote, SyncExecution, execute_remote_sync};
@@ -28,7 +29,13 @@ pub fn run(group: &Standards, request: &SyncRequest, stdout: &mut impl Write) ->
                 .to_string(),
         ));
     }
-    let interactive = !request.non_interactive && std::io::stdin().is_terminal();
+    let mode = ailura_core::resolve_mode(
+        request.interactive,
+        request.non_interactive,
+        std::io::stdin().is_terminal(),
+    )
+    .map_err(|e| Error::Prompt(e.to_string()))?;
+    let interactive = matches!(mode, ailura_core::InteractionMode::Interactive);
 
     let current = current_target_repo();
     let named = request.repo.as_deref().map(parse_target_repo).transpose()?;
@@ -42,14 +49,20 @@ pub fn run(group: &Standards, request: &SyncRequest, stdout: &mut impl Write) ->
                 stdout,
                 "warning: named repository {named} differs from current origin {current}"
             )?;
-            let choices = vec![
+            let choices = [
                 format!("current: {current} (load local config)"),
                 format!("named: {named} (omit local config)"),
             ];
-            let choice = Select::new("Which repository should be synced?", choices)
-                .prompt()
-                .map_err(|err| Error::Prompt(err.to_string()))?;
-            if choice.starts_with("current:") {
+            let choice_refs: Vec<&str> = choices.iter().map(|s| s.as_str()).collect();
+            let p = InquirePrompter;
+            let idx = p
+                .select("Which repository should be synced?", &choice_refs, 0)
+                .map_err(|err| match err {
+                    ailura_core::PromptError::Cancelled => Error::Prompt("cancelled".to_string()),
+                    ailura_core::PromptError::NoTerminal => Error::NoTerminal,
+                    ailura_core::PromptError::Other(s) => Error::Prompt(s),
+                })?;
+            if idx == 0 {
                 TargetRepo::current(current)
             } else {
                 TargetRepo::named(named)

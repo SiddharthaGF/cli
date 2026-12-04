@@ -5,10 +5,15 @@ use std::ffi::OsString;
 use std::io::Write;
 use std::process::ExitCode;
 
+pub use args::{
+    AliasError, Field, FieldError, FieldType, Provenance, RESERVED_SHORT, ResolvedValue,
+    is_combined_short, resolve_bool_precedence, resolve_boolean, resolve_text, validate_alias,
+};
 pub use command::{
     Command, CommandContext, CommandError, CommandMetadata, CommandResult, Group,
     RegistrationError, Registry,
 };
+pub use prompt::{InquirePrompter, InteractionMode, PromptError, Prompter, is_tty, resolve_mode};
 
 /// Entry point shared by every binary in `crates/cli`.
 pub fn run() -> ExitCode {
@@ -51,3 +56,6 @@ pub fn builtin_registry() -> Result<Registry, RegistrationError> {
     registry.register(commands::greet::Greet)?;
     Ok(registry)
 }
+
+pub mod args;
+pub mod prompt;
