@@ -203,9 +203,22 @@ name = "cli"
 version = "0.1.0"
 dependencies = [
  "clap",
- "core",
+ "cli-core",
+ "serde",
  "serde_json",
  "standards",
+]
+
+[[package]]
+name = "cli-core"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "flate2",
+ "inquire",
+ "serde",
+ "serde_json",
+ "tar",
 ]
 
 [[package]]
@@ -257,18 +270,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "633458d4ef8c78b72454de2d54fd6ab2e60f9e02be22f3c6104cdc8a4e0fceb9"
 dependencies = [
  "unicode-segmentation",
-]
-
-[[package]]
-name = "core"
-version = "0.1.0"
-dependencies = [
- "clap",
- "flate2",
- "inquire",
- "serde",
- "serde_json",
- "tar",
 ]
 
 [[package]]
@@ -1494,7 +1495,7 @@ name = "standard-domain"
 version = "0.1.0"
 dependencies = [
  "clap",
- "core",
+ "cli-core",
  "serde",
  "serde_json",
  "serde_yaml_ng",
@@ -1508,7 +1509,7 @@ name = "standards"
 version = "0.1.0"
 dependencies = [
  "clap",
- "core",
+ "cli-core",
  "flate2",
  "reqwest",
  "serde",
@@ -1862,7 +1863,7 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 name = "versioning"
 version = "0.1.0"
 dependencies = [
- "core",
+ "cli-core",
  "reqwest",
  "serde",
  "serde_json",

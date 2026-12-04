@@ -1,4 +1,4 @@
-pub use ailura_core::source::Source;
+pub use cli_core::content::source::Source;
 
 pub fn repository_parts(repo: &str) -> Result<(&str, &str), crate::Error> {
     repo.split_once('/')

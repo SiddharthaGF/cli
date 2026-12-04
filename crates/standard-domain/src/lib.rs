@@ -119,19 +119,19 @@ impl From<ailura_versioning::Error> for Error {
 pub struct RunContext<'a> {
     pub stdout: &'a mut dyn std::io::Write,
     pub stderr: &'a mut dyn std::io::Write,
-    pub format: ailura_core::OutputFormat,
+    pub format: cli_core::OutputFormat,
     pub verbose: bool,
 }
 
 impl<'a> RunContext<'a> {
     pub fn json(&self) -> bool {
-        self.format == ailura_core::OutputFormat::Json
+        self.format == cli_core::OutputFormat::Json
     }
     pub fn raw(&self) -> bool {
-        self.format == ailura_core::OutputFormat::Raw
+        self.format == cli_core::OutputFormat::Raw
     }
     pub fn human(&self) -> bool {
-        self.format == ailura_core::OutputFormat::Human
+        self.format == cli_core::OutputFormat::Human
     }
 }
 

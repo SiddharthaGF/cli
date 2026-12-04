@@ -23,7 +23,7 @@ pub struct ListOutput {
     pub roots: Vec<ListRoot>,
 }
 
-impl ailura_core::output::RenderOutput for ListOutput {
+impl cli_core::output::RenderOutput for ListOutput {
     fn render_human(&self, stdout: &mut dyn Write) -> io::Result<()> {
         let origin = format!("{}@{}", self.repository, self.revision);
         for root in &self.roots {
@@ -49,12 +49,12 @@ pub struct ListInput {
 
 pub struct List;
 
-impl ailura_core::Command for List {
+impl cli_core::Command for List {
     type Input = ListInput;
     type Output = ListOutput;
 
-    fn metadata() -> ailura_core::CommandMetadata {
-        ailura_core::CommandMetadata::new(
+    fn metadata() -> cli_core::CommandMetadata {
+        cli_core::CommandMetadata::new(
             "list",
             "List the artifacts of the standard as they exist in that version.",
         )
@@ -64,8 +64,8 @@ impl ailura_core::Command for List {
     fn execute(
         &self,
         input: Self::Input,
-        _ctx: &mut ailura_core::CommandContext<'_>,
-    ) -> ailura_core::CommandResult<Self::Output> {
+        _ctx: &mut cli_core::CommandContext<'_>,
+    ) -> cli_core::CommandResult<Self::Output> {
         let (snapshot, _) = snapshot_from_scope(&input.scope).map_err(|e| e.to_command_error())?;
         build_list(&snapshot).map_err(|e| e.to_command_error())
     }
@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn list_human_renders_origin_and_entries() {
-        use ailura_core::output::RenderOutput;
+        use cli_core::output::RenderOutput;
         let (_temp, snapshot) = snapshot();
         let out = build_list(&snapshot).expect("list");
         let mut stdout = Vec::new();

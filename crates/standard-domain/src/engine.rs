@@ -103,14 +103,14 @@ pub fn run(
     adoption.repo = repo.clone();
 
     // Fold flags/prompts.
-    let mode = ailura_core::resolve_mode(
+    let mode = cli_core::resolve_mode(
         request.interactive,
         request.non_interactive,
         std::io::IsTerminal::is_terminal(&std::io::stdin()),
     )
     .map_err(|e| Error::Prompt(e.to_string()))?;
 
-    if mode == ailura_core::InteractionMode::NonInteractive {
+    if mode == cli_core::InteractionMode::NonInteractive {
         if request.path.as_os_str().is_empty() {
             return Err(Error::Prompt("path is required".to_string()));
         }

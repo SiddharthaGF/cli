@@ -2,14 +2,14 @@ use std::io;
 
 use crate::Error;
 
-pub use ailura_core::snapshot::Entry;
+pub use cli_core::content::snapshot::Entry;
 
 #[derive(Debug)]
-pub struct Snapshot(ailura_core::snapshot::Snapshot);
+pub struct Snapshot(cli_core::content::snapshot::Snapshot);
 
 impl Snapshot {
     pub fn new(origin: impl Into<String>, root: std::path::PathBuf) -> Self {
-        Self(ailura_core::snapshot::Snapshot::new(origin, root))
+        Self(cli_core::content::snapshot::Snapshot::new(origin, root))
     }
 
     pub fn origin(&self) -> &str {

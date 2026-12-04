@@ -13,7 +13,7 @@ pub struct LocalVersionsOutput {
     pub versions: Vec<LocalVersion>,
 }
 
-impl ailura_core::output::RenderOutput for LocalVersionsOutput {
+impl cli_core::output::RenderOutput for LocalVersionsOutput {
     fn render_human(&self, stdout: &mut dyn std::io::Write) -> std::io::Result<()> {
         if self.versions.is_empty() {
             writeln!(
@@ -62,7 +62,7 @@ pub struct DownloadOutput {
     pub downloaded: bool,
 }
 
-impl ailura_core::output::RenderOutput for RemoteVersionsOutput {
+impl cli_core::output::RenderOutput for RemoteVersionsOutput {
     fn render_human(&self, stdout: &mut dyn std::io::Write) -> std::io::Result<()> {
         if self.versions.is_empty() {
             writeln!(stdout, "{} publishes no versions", self.repository)?;
@@ -77,7 +77,7 @@ impl ailura_core::output::RenderOutput for RemoteVersionsOutput {
     }
 }
 
-impl ailura_core::output::RenderOutput for DownloadOutput {
+impl cli_core::output::RenderOutput for DownloadOutput {
     fn render_human(&self, stdout: &mut dyn std::io::Write) -> std::io::Result<()> {
         if self.downloaded {
             writeln!(
@@ -104,7 +104,7 @@ pub enum VersionsOutput {
     Download(DownloadOutput),
 }
 
-impl ailura_core::output::RenderOutput for VersionsOutput {
+impl cli_core::output::RenderOutput for VersionsOutput {
     fn render_human(&self, stdout: &mut dyn std::io::Write) -> std::io::Result<()> {
         match self {
             Self::Local(v) => v.render_human(stdout),
@@ -145,12 +145,12 @@ impl VersionsInput {
 
 pub struct Versions;
 
-impl ailura_core::Command for Versions {
+impl cli_core::Command for Versions {
     type Input = VersionsInput;
     type Output = VersionsOutput;
 
-    fn metadata() -> ailura_core::CommandMetadata {
-        ailura_core::CommandMetadata::new(
+    fn metadata() -> cli_core::CommandMetadata {
+        cli_core::CommandMetadata::new(
             "versions",
             "List this repository's local or remote versions.",
         )
@@ -160,8 +160,8 @@ impl ailura_core::Command for Versions {
     fn execute(
         &self,
         input: Self::Input,
-        _ctx: &mut ailura_core::CommandContext<'_>,
-    ) -> ailura_core::CommandResult<Self::Output> {
+        _ctx: &mut cli_core::CommandContext<'_>,
+    ) -> cli_core::CommandResult<Self::Output> {
         run_scoped(&input.scope, input.intent(), input.refresh).map_err(|e| e.to_command_error())
     }
 }
@@ -291,8 +291,8 @@ pub fn local(store: &Store, repo: &str, ctx: &mut RunContext<'_>) -> Result<(), 
         versions: items,
     };
 
-    if ctx.format == ailura_core::OutputFormat::Json {
-        ailura_core::output::write_json_line(ctx.stdout, &out)
+    if ctx.format == cli_core::OutputFormat::Json {
+        cli_core::output::write_json_line(ctx.stdout, &out)
             .map_err(|e| Error::Remote(e.to_string()))?;
         return Ok(());
     }
@@ -340,8 +340,8 @@ pub fn remote(
         versions: items,
     };
 
-    if ctx.format == ailura_core::OutputFormat::Json {
-        ailura_core::output::write_json_line(ctx.stdout, &out)
+    if ctx.format == cli_core::OutputFormat::Json {
+        cli_core::output::write_json_line(ctx.stdout, &out)
             .map_err(|e| Error::Remote(e.to_string()))?;
         return Ok(());
     }
@@ -398,8 +398,8 @@ pub(crate) fn download(
         downloaded,
     };
 
-    if ctx.format == ailura_core::OutputFormat::Json {
-        ailura_core::output::write_json_line(ctx.stdout, &out)
+    if ctx.format == cli_core::OutputFormat::Json {
+        cli_core::output::write_json_line(ctx.stdout, &out)
             .map_err(|e| Error::Remote(e.to_string()))?;
         return Ok(());
     }
@@ -494,7 +494,7 @@ mod tests {
         RunContext {
             stdout: out,
             stderr: err,
-            format: ailura_core::OutputFormat::Human,
+            format: cli_core::OutputFormat::Human,
             verbose: false,
         }
     }

@@ -22,7 +22,7 @@ pub struct ShowOutput {
     pub raw_bytes: Option<Vec<u8>>,
 }
 
-impl ailura_core::output::RenderOutput for ShowOutput {
+impl cli_core::output::RenderOutput for ShowOutput {
     fn render_human(&self, stdout: &mut dyn Write) -> io::Result<()> {
         if let Some(entries) = &self.entries {
             writeln!(
@@ -49,21 +49,21 @@ impl ailura_core::output::RenderOutput for ShowOutput {
         Ok(())
     }
 
-    fn render_raw(&self, stdout: &mut dyn Write) -> ailura_core::CommandResult<()> {
+    fn render_raw(&self, stdout: &mut dyn Write) -> cli_core::CommandResult<()> {
         if let Some(entries) = &self.entries {
             writeln!(
                 stdout,
                 "{}@{}:{}",
                 self.repository, self.revision, self.path
             )
-            .map_err(ailura_core::CommandError::from)?;
+            .map_err(cli_core::CommandError::from)?;
             for entry in entries {
                 if entry.kind == "directory" {
-                    writeln!(stdout, "{}", entry.path).map_err(ailura_core::CommandError::from)?;
+                    writeln!(stdout, "{}", entry.path).map_err(cli_core::CommandError::from)?;
                 } else {
                     let p = entry.path.trim_end_matches('/');
                     writeln!(stdout, "{}  {} B", p, entry.size.unwrap_or(0))
-                        .map_err(ailura_core::CommandError::from)?;
+                        .map_err(cli_core::CommandError::from)?;
                 }
             }
             return Ok(());
@@ -71,22 +71,22 @@ impl ailura_core::output::RenderOutput for ShowOutput {
         if let Some(bytes) = &self.raw_bytes {
             stdout
                 .write_all(bytes)
-                .map_err(ailura_core::CommandError::from)?;
+                .map_err(cli_core::CommandError::from)?;
             if !bytes.ends_with(b"\n") {
                 stdout
                     .write_all(b"\n")
-                    .map_err(ailura_core::CommandError::from)?;
+                    .map_err(cli_core::CommandError::from)?;
             }
             return Ok(());
         }
         if let Some(content) = &self.content {
             stdout
                 .write_all(content.as_bytes())
-                .map_err(ailura_core::CommandError::from)?;
+                .map_err(cli_core::CommandError::from)?;
             if !content.ends_with('\n') {
                 stdout
                     .write_all(b"\n")
-                    .map_err(ailura_core::CommandError::from)?;
+                    .map_err(cli_core::CommandError::from)?;
             }
         }
         Ok(())
@@ -103,31 +103,31 @@ pub struct ShowInput {
 
 pub struct Show;
 
-impl ailura_core::Command for Show {
+impl cli_core::Command for Show {
     type Input = ShowInput;
     type Output = ShowOutput;
 
-    fn metadata() -> ailura_core::CommandMetadata {
-        ailura_core::CommandMetadata::new(
+    fn metadata() -> cli_core::CommandMetadata {
+        cli_core::CommandMetadata::new(
             "show",
             "Print one artifact from the remote. A directory lists its entries.",
         )
         .with_aliases(&["sh"])
     }
 
-    fn supported_formats() -> &'static [ailura_core::OutputFormat] {
+    fn supported_formats() -> &'static [cli_core::OutputFormat] {
         &[
-            ailura_core::OutputFormat::Human,
-            ailura_core::OutputFormat::Json,
-            ailura_core::OutputFormat::Raw,
+            cli_core::OutputFormat::Human,
+            cli_core::OutputFormat::Json,
+            cli_core::OutputFormat::Raw,
         ]
     }
 
     fn execute(
         &self,
         input: Self::Input,
-        _ctx: &mut ailura_core::CommandContext<'_>,
-    ) -> ailura_core::CommandResult<Self::Output> {
+        _ctx: &mut cli_core::CommandContext<'_>,
+    ) -> cli_core::CommandResult<Self::Output> {
         let (snapshot, _) = snapshot_from_scope(&input.scope).map_err(|e| e.to_command_error())?;
         build_show(&snapshot, &input.path).map_err(|e| e.to_command_error())
     }
@@ -166,7 +166,7 @@ fn build_show(snapshot: &Snapshot, path: &str) -> Result<ShowOutput, Error> {
 mod tests {
     use std::fs;
 
-    use ailura_core::output::RenderOutput;
+    use cli_core::output::RenderOutput;
 
     use super::build_show;
     use crate::test_support::TempDir;

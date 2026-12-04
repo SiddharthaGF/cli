@@ -242,8 +242,8 @@ impl Error {
         1
     }
 
-    pub fn to_command_error(&self) -> ailura_core::CommandError {
-        ailura_core::CommandError::new(self.code(), self.to_string(), self.exit_code())
+    pub fn to_command_error(&self) -> cli_core::CommandError {
+        cli_core::CommandError::new(self.code(), self.to_string(), self.exit_code())
     }
 }
 
@@ -252,7 +252,7 @@ pub fn run(group: Standards, stdout: &mut impl Write, stderr: &mut impl Write) -
     let mut ctx = RunContext {
         stdout,
         stderr,
-        format: ailura_core::OutputFormat::Human,
+        format: cli_core::OutputFormat::Human,
         verbose: false,
     };
     match execute(&group, &mut ctx) {

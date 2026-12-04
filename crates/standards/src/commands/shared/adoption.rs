@@ -178,8 +178,8 @@ pub(crate) fn run_adoption(
         conflicts: result.materialize.conflicts.clone(),
         warnings: result.warnings.clone(),
     };
-    if ctx.format == ailura_core::OutputFormat::Json {
-        ailura_core::output::write_json_line(ctx.stdout, &out)
+    if ctx.format == cli_core::OutputFormat::Json {
+        cli_core::output::write_json_line(ctx.stdout, &out)
             .map_err(|e| Error::Remote(e.to_string()))?;
     } else {
         let message = match (command, out.dry_run) {
