@@ -8,8 +8,8 @@ use std::io;
 use clap::{Args, FromArgMatches};
 use serde::Serialize;
 
-use crate::command::{CommandContext, CommandError, CommandMetadata, CommandResult};
-use crate::output::{OutputFormat, RenderOutput};
+use crate::runtime::command::{CommandContext, CommandError, CommandMetadata, CommandResult};
+use crate::runtime::output::{OutputFormat, RenderOutput};
 
 /// Capabilities declared by a planned command. The runtime exposes only the
 /// flags/capabilities that are supported.
