@@ -131,36 +131,74 @@ mod tests {
     }
     impl FakeSnapshot {
         fn new(origin: &str) -> Self {
-            Self { origin: origin.into(), dirs: vec![], files: vec![] }
+            Self {
+                origin: origin.into(),
+                dirs: vec![],
+                files: vec![],
+            }
         }
-        fn with_dir(mut self, p: &str) -> Self { self.dirs.push(p.into()); self }
-        fn with_file(mut self, p: &str, bytes: &[u8]) -> Self { self.files.push((p.into(), bytes.to_vec())); self }
+        fn with_dir(mut self, p: &str) -> Self {
+            self.dirs.push(p.into());
+            self
+        }
+        fn with_file(mut self, p: &str, bytes: &[u8]) -> Self {
+            self.files.push((p.into(), bytes.to_vec()));
+            self
+        }
     }
     impl SnapshotReader for FakeSnapshot {
-        fn origin(&self) -> &str { &self.origin }
-        fn is_dir(&self, path: &str) -> bool { self.dirs.iter().any(|d| d == path) }
+        fn origin(&self) -> &str {
+            &self.origin
+        }
+        fn is_dir(&self, path: &str) -> bool {
+            self.dirs.iter().any(|d| d == path)
+        }
         fn list(&self, path: &str) -> SourceResult<Vec<SnapshotEntry>> {
             let prefix = format!("{}/", path.trim_end_matches('/'));
-            let mut entries: Vec<SnapshotEntry> = self.files.iter().filter_map(|(p, b)| {
-                if p.starts_with(&prefix) {
-                    let rest = &p[prefix.len()..];
-                    if !rest.contains('/') { Some(SnapshotEntry { path: p.clone(), dir: false, size: b.len() as u64 }) } else { None }
-                } else { None }
-            }).collect();
+            let mut entries: Vec<SnapshotEntry> = self
+                .files
+                .iter()
+                .filter_map(|(p, b)| {
+                    if p.starts_with(&prefix) {
+                        let rest = &p[prefix.len()..];
+                        if !rest.contains('/') {
+                            Some(SnapshotEntry {
+                                path: p.clone(),
+                                dir: false,
+                                size: b.len() as u64,
+                            })
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    }
+                })
+                .collect();
             // include subdirs (one level)
             for d in &self.dirs {
                 if d.starts_with(&prefix) {
                     let rest = &d[prefix.len()..];
                     if !rest.is_empty() && !rest.contains('/') {
-                        entries.push(SnapshotEntry { path: d.clone(), dir: true, size: 0 });
+                        entries.push(SnapshotEntry {
+                            path: d.clone(),
+                            dir: true,
+                            size: 0,
+                        });
                     }
                 }
             }
-            entries.sort_by(|a,b| a.path.cmp(&b.path));
+            entries.sort_by(|a, b| a.path.cmp(&b.path));
             Ok(entries)
         }
         fn read_bytes(&self, path: &str) -> SourceResult<Vec<u8>> {
-            self.files.iter().find(|(p,_)| p==path).map(|(_,b)| b.clone()).ok_or_else(|| SourceError::NotFound { path: path.to_string() })
+            self.files
+                .iter()
+                .find(|(p, _)| p == path)
+                .map(|(_, b)| b.clone())
+                .ok_or_else(|| SourceError::NotFound {
+                    path: path.to_string(),
+                })
         }
     }
 
@@ -174,13 +212,17 @@ mod tests {
         let out = build_list(&snap).unwrap();
         assert_eq!(out.repository, "acme/standards");
         assert_eq!(out.revision, "v9.9.9");
-        assert!(out.roots[0].artifacts.iter().any(|a| a.path == ".github/labels.yml"));
+        assert!(
+            out.roots[0]
+                .artifacts
+                .iter()
+                .any(|a| a.path == ".github/labels.yml")
+        );
     }
 
     #[test]
     fn show_returns_raw_bytes() {
-        let snap = FakeSnapshot::new("acme/standards@v1")
-            .with_file("CODEOWNERS", b"* @acme");
+        let snap = FakeSnapshot::new("acme/standards@v1").with_file("CODEOWNERS", b"* @acme");
         let out = build_show(&snap, "CODEOWNERS").unwrap();
         assert_eq!(out.raw_bytes.as_deref(), Some(b"* @acme".as_slice()));
     }
@@ -189,6 +231,9 @@ mod tests {
     fn show_missing_path_errors() {
         let snap = FakeSnapshot::new("acme/standards@v1");
         let err = build_show(&snap, "nope").unwrap_err();
-        match err { SourceError::NotFound { path } => assert_eq!(path, "nope"), other => panic!("{other:?}") }
+        match err {
+            SourceError::NotFound { path } => assert_eq!(path, "nope"),
+            other => panic!("{other:?}"),
+        }
     }
 }

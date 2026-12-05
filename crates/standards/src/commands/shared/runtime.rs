@@ -25,8 +25,12 @@ pub(crate) fn map_source_error(err: SourceError) -> Error {
 pub(crate) fn map_cache_error(err: CacheError) -> Error {
     match err {
         CacheError::InvalidRepository { value } => Error::Repo { value },
-        CacheError::InvalidReference { value } => Error::Remote(format!("invalid reference '{value}'")),
-        CacheError::InvalidCommit { value } => Error::Remote(format!("invalid commit id '{value}'")),
+        CacheError::InvalidReference { value } => {
+            Error::Remote(format!("invalid reference '{value}'"))
+        }
+        CacheError::InvalidCommit { value } => {
+            Error::Remote(format!("invalid commit id '{value}'"))
+        }
         CacheError::Io(e) => Error::Io(e),
     }
 }

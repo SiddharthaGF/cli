@@ -19,7 +19,6 @@ pub fn register_with_gateway(
     registry: &mut Registry,
     gateway: Arc<dyn crate::application::ports::SourcesGateway>,
 ) -> Result<(), RegistrationError> {
-
     let mut group = Group::new(
         "standards",
         "Inspect the GitHub standard used across ailuracollective repositories.",

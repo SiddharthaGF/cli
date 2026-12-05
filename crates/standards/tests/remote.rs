@@ -64,7 +64,10 @@ fn an_explicit_reference_can_be_read() {
 fn branch_and_explicit_reference_conflict() {
     let err = ScopeWrap::try_parse_from(["standards", "--branch", "--rev", "v0.4.0"])
         .expect_err("must conflict");
-    assert!(err.to_string().contains("cannot be used with"), "error: {err}");
+    assert!(
+        err.to_string().contains("cannot be used with"),
+        "error: {err}"
+    );
 }
 
 #[test]
@@ -83,9 +86,12 @@ fn versions_command_parses_local_remote_download() {
 
 #[test]
 fn remote_and_download_conflict() {
-    let err = VersionsWrap::try_parse_from(["v", "--remote", "--download=1"])
-        .expect_err("must conflict");
-    assert!(err.to_string().contains("cannot be used with"), "error: {err}");
+    let err =
+        VersionsWrap::try_parse_from(["v", "--remote", "--download=1"]).expect_err("must conflict");
+    assert!(
+        err.to_string().contains("cannot be used with"),
+        "error: {err}"
+    );
 }
 
 #[test]

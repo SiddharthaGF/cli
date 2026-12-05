@@ -64,13 +64,15 @@ impl crate::application::ports::CacheStore for Store {
     fn for_repository(
         &self,
         repo: &str,
-    ) -> crate::application::ports::SourceResult<Box<dyn crate::application::ports::RepositoryCache>> {
+    ) -> crate::application::ports::SourceResult<Box<dyn crate::application::ports::RepositoryCache>>
+    {
         Ok(Box::new(Store::for_repository(self, repo)?))
     }
 
     fn disposable(
         &self,
-    ) -> crate::application::ports::SourceResult<Box<dyn crate::application::ports::RepositoryCache>> {
+    ) -> crate::application::ports::SourceResult<Box<dyn crate::application::ports::RepositoryCache>>
+    {
         Ok(Box::new(Store::disposable_store()?))
     }
 
@@ -294,7 +296,6 @@ fn decode(value: &str) -> Option<String> {
     String::from_utf8(bytes?).ok()
 }
 
-
 impl crate::application::ports::RepositoryCache for RepositoryStore {
     fn cached_with_commit(
         &self,
@@ -307,11 +308,19 @@ impl crate::application::ports::RepositoryCache for RepositoryStore {
         RepositoryStore::object(self, commit).map_err(Into::into)
     }
 
-    fn publish(&self, commit: &str, tarball: &[u8]) -> crate::application::ports::SourceResult<PathBuf> {
+    fn publish(
+        &self,
+        commit: &str,
+        tarball: &[u8],
+    ) -> crate::application::ports::SourceResult<PathBuf> {
         RepositoryStore::publish(self, commit, tarball).map_err(Into::into)
     }
 
-    fn remember(&self, reference: &str, commit: &str) -> crate::application::ports::SourceResult<()> {
+    fn remember(
+        &self,
+        reference: &str,
+        commit: &str,
+    ) -> crate::application::ports::SourceResult<()> {
         RepositoryStore::remember(self, reference, commit).map_err(Into::into)
     }
 

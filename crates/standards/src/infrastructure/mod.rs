@@ -1,6 +1,6 @@
 pub mod cache;
-pub mod gateway;
 pub mod documents;
+pub mod gateway;
 pub mod git;
 pub mod github;
 pub mod migration;

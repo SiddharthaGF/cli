@@ -205,10 +205,7 @@ pub struct DownloadedVersion {
     pub downloaded: bool,
 }
 
-pub fn list_local_versions(
-    store: &dyn CacheStore,
-    repo: &str,
-) -> SourceResult<LocalVersions> {
+pub fn list_local_versions(store: &dyn CacheStore, repo: &str) -> SourceResult<LocalVersions> {
     let repo_store = store.for_repository(repo)?;
     let versions = repo_store.installed()?;
     let mut items = Vec::new();
@@ -308,7 +305,6 @@ pub fn download_version(
     })
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -375,7 +371,9 @@ mod tests {
     }
     impl FakeStore {
         fn new(name: &str) -> Self {
-            Self { root: tempdir(name) }
+            Self {
+                root: tempdir(name),
+            }
         }
     }
     impl CacheStore for FakeStore {
