@@ -1,4 +1,5 @@
 pub mod cache;
+pub mod gateway;
 pub mod documents;
 pub mod git;
 pub mod github;
