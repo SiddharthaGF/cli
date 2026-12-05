@@ -1,4 +1,4 @@
-use clap::Parser;
+use clap::{Args, FromArgMatches, Parser};
 use standards::commands::inputs::scope::ScopeArgs;
 use standards::commands::versions::VersionsInput;
 
@@ -15,9 +15,27 @@ struct VersionsWrap {
 }
 
 fn parse_scope(args: &[&str]) -> ScopeArgs {
+    let mut cmd = clap::Command::new("standards");
+    for arg in ScopeArgs::group_args() {
+        cmd = cmd.arg(arg);
+    }
+    cmd = ScopeWrap::augment_args(cmd);
     let mut argv = vec!["standards".to_string()];
     argv.extend(args.iter().map(|s| s.to_string()));
-    ScopeWrap::parse_from(argv).scope
+    let matches = cmd.get_matches_from(argv);
+    ScopeWrap::from_arg_matches(&matches).unwrap().scope
+}
+
+fn parse_versions(args: &[&str]) -> VersionsInput {
+    let mut cmd = clap::Command::new("versions");
+    for arg in ScopeArgs::group_args() {
+        cmd = cmd.arg(arg);
+    }
+    cmd = VersionsWrap::augment_args(cmd);
+    let mut argv = vec!["versions".to_string()];
+    argv.extend(args.iter().map(|s| s.to_string()));
+    let matches = cmd.get_matches_from(argv);
+    VersionsWrap::from_arg_matches(&matches).unwrap().input
 }
 
 #[test]
@@ -62,7 +80,13 @@ fn an_explicit_reference_can_be_read() {
 
 #[test]
 fn branch_and_explicit_reference_conflict() {
-    let err = ScopeWrap::try_parse_from(["standards", "--branch", "--rev", "v0.4.0"])
+    let mut cmd = clap::Command::new("standards");
+    for arg in ScopeArgs::group_args() {
+        cmd = cmd.arg(arg);
+    }
+    cmd = ScopeWrap::augment_args(cmd);
+    let err = cmd
+        .try_get_matches_from(["standards", "--branch", "--rev", "v0.4.0"])
         .expect_err("must conflict");
     assert!(
         err.to_string().contains("cannot be used with"),
@@ -72,22 +96,28 @@ fn branch_and_explicit_reference_conflict() {
 
 #[test]
 fn versions_command_parses_local_remote_download() {
-    let local = VersionsWrap::parse_from(["v"]).input;
+    let local = parse_versions(&[]);
     assert!(!local.remote);
     assert!(local.download.is_none());
 
-    let remote = VersionsWrap::parse_from(["v", "--remote"]).input;
+    let remote = parse_versions(&["--remote"]);
     assert!(remote.remote);
     assert!(remote.download.is_none());
 
-    let download = VersionsWrap::parse_from(["v", "--download=2"]).input;
+    let download = parse_versions(&["--download=2"]);
     assert_eq!(download.download.as_deref(), Some("2"));
 }
 
 #[test]
 fn remote_and_download_conflict() {
-    let err =
-        VersionsWrap::try_parse_from(["v", "--remote", "--download=1"]).expect_err("must conflict");
+    let mut cmd = clap::Command::new("versions");
+    for arg in ScopeArgs::group_args() {
+        cmd = cmd.arg(arg);
+    }
+    cmd = VersionsWrap::augment_args(cmd);
+    let err = cmd
+        .try_get_matches_from(["versions", "--remote", "--download=1"])
+        .expect_err("must conflict");
     assert!(
         err.to_string().contains("cannot be used with"),
         "error: {err}"
