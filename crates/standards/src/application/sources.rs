@@ -147,8 +147,7 @@ fn ensure(
 
     let tarball = provider.fetch(&commit)?;
     let path = if let Some(disposable) = disposable {
-        let path = disposable.publish(&commit, &tarball)?;
-        path
+        disposable.publish(&commit, &tarball)?
     } else {
         let path = store.publish(&commit, &tarball)?;
         store.remember(reference, &commit)?;

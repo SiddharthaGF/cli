@@ -3,11 +3,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use cli_core::{OutputFormat, Registry};
+use cli_core::Registry;
 use standards::application::ports::{
-    CacheStore, RepositoryCache, SourceError, SourceProvider, SourceResult, SourcesGateway,
+    CacheStore, SourceError, SourceProvider, SourceResult, SourcesGateway,
 };
-use standards::infrastructure::cache::{Snapshot, Store};
+use standards::infrastructure::cache::Store;
 use standards::register_with_gateway;
 
 struct FakeProvider {

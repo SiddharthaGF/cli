@@ -1,5 +1,5 @@
 use clap::Parser;
-use standards::commands::inputs::scope::{RefArgs, ScopeArgs};
+use standards::commands::inputs::scope::ScopeArgs;
 use standards::commands::versions::VersionsInput;
 
 #[derive(Parser, Debug)]
