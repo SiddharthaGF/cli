@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use crate::Error;
 use crate::adoption::{self, Adoption};
 use crate::config::Config;
+use crate::domain::adoption::{AdoptionPlan, AdoptionReport};
 use crate::labels::{self};
 use crate::manifest::{self, Channel, Manifest};
 use crate::materialize::{self, Report as MaterializeReport};
@@ -47,6 +48,9 @@ pub struct CommonRequest {
 
 pub struct EngineResult {
     pub materialize: MaterializeReport,
+    pub adoption_plan: AdoptionPlan,
+    pub adoption: AdoptionReport,
+    pub source: crate::domain::source::ResolvedSource,
     pub warnings: Vec<String>,
 }
 
@@ -82,6 +86,9 @@ pub fn run(
     let mut legacy_config = Config::load(root)?;
     let legacy_existed = legacy_config.path().is_file();
     let repo = adoption::resolve_repo(scope.repo.as_deref(), &legacy_config);
+    let repo_id = crate::domain::source::RepositoryId::parse(&repo).map_err(|_| Error::Repo {
+        value: repo.clone(),
+    })?;
 
     // Load new manifest if present, otherwise build from legacy.
     let loaded_manifest = Manifest::load(root)?;
@@ -134,6 +141,19 @@ pub fn run(
         resolve::resolve(&repo, &final_source, &transport, &store)?
     };
     adoption.version = resolved.reference.clone();
+    let resolved_source = crate::domain::source::ResolvedSource {
+        repository: repo_id,
+        requested: if scope.branch {
+            crate::domain::source::SourceSelector::Branch
+        } else if let Some(r) = &scope.rev {
+            crate::domain::source::SourceSelector::Rev(r.clone())
+        } else {
+            crate::domain::source::SourceSelector::LatestRelease
+        },
+        reference: resolved.reference.clone(),
+        commit: resolved.commit.clone(),
+        resolved_release: Some(resolved.reference.clone()),
+    };
 
     render::validate(&resolved.snapshot, &adoption)?;
 
@@ -176,8 +196,19 @@ pub fn run(
         flow.handoff(&resolved.snapshot, request, ctx)?;
     }
 
+    let adoption_plan = AdoptionPlan {
+        manifest: adoption.to_domain(),
+    };
+    let adoption_report = AdoptionReport {
+        applied: !request.dry_run && report.is_clean(),
+        warnings: pending.clone(),
+    };
+
     Ok(EngineResult {
         materialize: report,
+        adoption_plan,
+        adoption: adoption_report,
+        source: resolved_source,
         warnings: pending,
     })
 }
@@ -227,24 +258,31 @@ fn resolve_source(
     pinned: &Option<String>,
     loaded: Option<&manifest::LoadedManifest>,
 ) -> Source {
-    if scope.branch {
-        return Source::Branch;
-    }
-    if let Some(rev) = &scope.rev {
-        return Source::Rev(rev.clone());
-    }
-    if let Some(lm) = loaded {
+    let selector = if scope.branch {
+        crate::domain::source::SourceSelector::Branch
+    } else if let Some(rev) = &scope.rev {
+        crate::domain::source::SourceSelector::Rev(rev.clone())
+    } else if let Some(lm) = loaded {
         if lm.manifest.is_rolling() {
-            return Source::Branch; // rolling follows default branch; resolved each run
+            crate::domain::source::SourceSelector::Branch
+        } else if let Some(v) = &lm.manifest.source.version {
+            crate::domain::source::SourceSelector::Rev(v.clone())
+        } else if let Some(v) = pinned {
+            crate::domain::source::SourceSelector::Rev(v.clone())
+        } else {
+            crate::domain::source::SourceSelector::LatestRelease
         }
-        if let Some(v) = &lm.manifest.source.version {
-            return Source::Rev(v.clone());
-        }
+    } else if let Some(v) = pinned {
+        crate::domain::source::SourceSelector::Rev(v.clone())
+    } else {
+        crate::domain::source::SourceSelector::LatestRelease
+    };
+
+    match selector {
+        crate::domain::source::SourceSelector::Branch => Source::Branch,
+        crate::domain::source::SourceSelector::Rev(v) => Source::Rev(v),
+        crate::domain::source::SourceSelector::LatestRelease => Source::LatestRelease,
     }
-    if let Some(v) = pinned {
-        return Source::Rev(v.clone());
-    }
-    Source::LatestRelease
 }
 
 fn compose_labels(root: &Path, resolved: &Resolved) -> Result<(String, Vec<String>), Error> {

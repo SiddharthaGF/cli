@@ -1,8 +1,7 @@
 use crate::Error;
 use crate::config::Config;
 
-pub const DEFAULT_COMMENT_AUTHOR: &str = "AiluraKitty";
-pub const DEFAULT_COMMENT_TOKEN: &str = "AILURA_PR_COMPLIANCE_TOKEN";
+pub use crate::domain::adoption::{DEFAULT_COMMENT_AUTHOR, DEFAULT_COMMENT_TOKEN};
 
 /// How `init` treats `.github/CODEOWNERS`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +60,51 @@ pub struct Adoption {
 }
 
 impl Adoption {
+    pub fn to_domain(&self) -> crate::domain::adoption::AdoptionManifest {
+        crate::domain::adoption::AdoptionManifest {
+            version: self.version.clone(),
+            repo: self.repo.clone(),
+            codeowners: match &self.codeowners {
+                CodeownersMode::Keep => crate::domain::adoption::CodeownersDecision::Keep,
+                CodeownersMode::Skip => crate::domain::adoption::CodeownersDecision::Skip,
+                CodeownersMode::Owners(v) => {
+                    crate::domain::adoption::CodeownersDecision::Owners(v.clone())
+                }
+            },
+            policy: self.policy,
+            status_comment: self.status_comment,
+            comment_author: self.comment_author.clone(),
+            comment_token: self.comment_token.clone(),
+            release: self.release.clone(),
+            deploy: self.deploy,
+            conventions: self.conventions,
+        }
+    }
+
+    pub fn from_domain(manifest: crate::domain::adoption::AdoptionManifest) -> Self {
+        Self {
+            version: manifest.version,
+            repo: manifest.repo,
+            codeowners: match manifest.codeowners {
+                crate::domain::adoption::CodeownersDecision::Keep => CodeownersMode::Keep,
+                crate::domain::adoption::CodeownersDecision::Skip => CodeownersMode::Skip,
+                crate::domain::adoption::CodeownersDecision::Owners(v) => CodeownersMode::Owners(v),
+            },
+            policy: manifest.policy,
+            status_comment: manifest.status_comment,
+            comment_author: manifest.comment_author,
+            comment_token: manifest.comment_token,
+            release: manifest.release,
+            deploy: manifest.deploy,
+            conventions: manifest.conventions,
+        }
+    }
+
+    pub fn apply_input(&mut self, input: crate::domain::adoption::AdoptionInput) {
+        let mut manifest = self.to_domain();
+        manifest.apply(input);
+        *self = Self::from_domain(manifest);
+    }
     /// The record supplies every answer; an absent record yields the documented
     /// defaults, which is what makes re-running `init` non-destructive.
     pub fn from_config(config: &Config, repo: &str) -> Self {
@@ -119,7 +163,60 @@ impl Adoption {
 /// Precedence for the repository holding the standard: flag, then record, then
 /// the canonical repository.
 pub fn resolve_repo(flag: Option<&str>, config: &Config) -> String {
-    flag.map(str::to_string)
-        .or_else(|| config.text(None, "repo").map(str::to_string))
-        .unwrap_or_else(|| crate::scope::DEFAULT_REPO.to_string())
+    crate::domain::adoption::resolve_repo(flag, config.text(None, "repo"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Config;
+    use std::fs;
+
+    fn temp(name: &str) -> std::path::PathBuf {
+        let p = std::env::temp_dir().join(format!("ailura-test-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&p);
+        fs::create_dir_all(&p).expect("mkdir");
+        p
+    }
+
+    #[test]
+    fn full_adoption_mapping_preserves_every_option() {
+        let dir = temp("adoption-map");
+        let mut config = Config::load(&dir).expect("load");
+        let mut adoption = Adoption::from_config(&config, "acme/standards");
+        adoption.version = "v2.0.0".to_string();
+        adoption.codeowners = CodeownersMode::Owners(vec!["@acme/core".into(), "@acme/ops".into()]);
+        adoption.policy = false;
+        adoption.status_comment = true;
+        adoption.comment_author = "AcmeBot".to_string();
+        adoption.comment_token = "ACME_TOKEN".to_string();
+        adoption.release = "release-please".to_string();
+        adoption.deploy = true;
+        adoption.conventions = false;
+        adoption.store(&mut config).expect("store");
+
+        let reloaded = Config::load(&dir).expect("reload");
+        let got = Adoption::from_config(&reloaded, "acme/standards");
+        assert_eq!(got, adoption);
+        let domain = got.to_domain();
+        assert_eq!(domain.version, "v2.0.0");
+        assert_eq!(domain.repo, "acme/standards");
+        assert_eq!(
+            domain.codeowners,
+            crate::domain::adoption::CodeownersDecision::Owners(vec![
+                "@acme/core".into(),
+                "@acme/ops".into()
+            ])
+        );
+        assert!(!domain.policy);
+        assert!(domain.status_comment);
+        assert_eq!(domain.comment_author, "AcmeBot");
+        assert_eq!(domain.comment_token, "ACME_TOKEN");
+        assert_eq!(domain.release, "release-please");
+        assert!(domain.deploy);
+        assert!(!domain.conventions);
+        let back = Adoption::from_domain(domain);
+        assert_eq!(back, adoption);
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

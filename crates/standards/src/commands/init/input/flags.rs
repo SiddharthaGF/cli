@@ -1,17 +1,29 @@
 use super::owners;
 use crate::Error;
-use crate::standard::adoption::{Adoption, CodeownersMode};
+use crate::standard::adoption::Adoption;
+use crate::standard::domain::adoption::{AdoptionInput, CodeownersDecision, Decision};
 
 /// Folds every explicit flag onto the adoption. A flag wins over the record.
 pub(crate) fn fold_common(
     adoption: &mut Adoption,
     request: &crate::standard::engine::CommonRequest,
 ) -> Result<(), Error> {
+    let mut input = AdoptionInput {
+        codeowners: Decision::Absent,
+        policy: Decision::Absent,
+        status_comment: Decision::Absent,
+        comment_author: Decision::Absent,
+        comment_token: Decision::Absent,
+        release: Decision::Absent,
+        deploy: Decision::Absent,
+        conventions: Decision::Absent,
+    };
+
     if request.no_codeowners {
-        adoption.codeowners = CodeownersMode::Skip;
+        input.codeowners = Decision::Set(CodeownersDecision::Skip);
     } else if !request.codeowners.is_empty() {
         owners::validate(&request.codeowners)?;
-        adoption.codeowners = CodeownersMode::Owners(request.codeowners.clone());
+        input.codeowners = Decision::Set(CodeownersDecision::Owners(request.codeowners.clone()));
     }
 
     use cli_core::resolve_bool_precedence;
@@ -23,7 +35,7 @@ pub(crate) fn fold_common(
     )
     .map_err(|e| Error::Prompt(e.to_string()))?;
     if let Some(v) = v {
-        adoption.policy = v;
+        input.policy = Decision::Set(v);
     }
     let (v, _) = resolve_bool_precedence(
         request.status_comment,
@@ -33,13 +45,13 @@ pub(crate) fn fold_common(
     )
     .map_err(|e| Error::Prompt(e.to_string()))?;
     if let Some(v) = v {
-        adoption.status_comment = v;
+        input.status_comment = Decision::Set(v);
     }
     if let Some(author) = &request.comment_author {
-        adoption.comment_author = author.clone();
+        input.comment_author = Decision::Set(author.clone());
     }
     if let Some(token) = &request.comment_token {
-        adoption.comment_token = token.clone();
+        input.comment_token = Decision::Set(token.clone());
     }
     let (v, _) = resolve_bool_precedence(
         request.release,
@@ -49,7 +61,11 @@ pub(crate) fn fold_common(
     )
     .map_err(|e| Error::Prompt(e.to_string()))?;
     if let Some(v) = v {
-        adoption.release = if v { "release-please" } else { "none" }.to_string();
+        input.release = Decision::Set(if v {
+            "release-please".into()
+        } else {
+            "none".into()
+        });
     }
     let (v, _) = resolve_bool_precedence(
         request.deploy,
@@ -59,7 +75,7 @@ pub(crate) fn fold_common(
     )
     .map_err(|e| Error::Prompt(e.to_string()))?;
     if let Some(v) = v {
-        adoption.deploy = v;
+        input.deploy = Decision::Set(v);
     }
     let (v, _) = resolve_bool_precedence(
         request.conventions,
@@ -69,9 +85,10 @@ pub(crate) fn fold_common(
     )
     .map_err(|e| Error::Prompt(e.to_string()))?;
     if let Some(v) = v {
-        adoption.conventions = v;
+        input.conventions = Decision::Set(v);
     }
 
+    adoption.apply_input(input);
     Ok(())
 }
 

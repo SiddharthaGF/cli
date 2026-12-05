@@ -4,23 +4,15 @@ mod manifest;
 mod protect;
 mod remote;
 
+pub use crate::domain::labels::reconciliation::plan_changes;
 pub use effective::{case_mismatches, detect_collisions, effective_labels, unmanaged_label_names};
 pub use local::{LabelOverride, LocalConfig, OverrideField, parse_local_config};
 pub use manifest::{load_canonical_labels, parse_manifest, render_yaml};
 pub use protect::{deletion_limit, deletion_plan, deletion_threshold_exceeded};
 pub use remote::{delete_unmanaged_with_keep, list_remote_labels, sync};
 
-use serde::{Deserialize, Serialize};
-
-pub const AILURA_MARKER: &str = "[Ailura]";
-pub const AILURA_CUSTOM_MARKER: &str = "[Ailura][*]";
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Label {
-    pub name: String,
-    pub color: String,
-    pub description: String,
-}
+pub use crate::domain::labels::composition::{AILURA_CUSTOM_MARKER, AILURA_MARKER};
+pub use crate::domain::overrides::Label;
 
 impl Label {
     pub fn is_ailura(&self) -> bool {
@@ -73,11 +65,7 @@ impl DeleteReport {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CaseMismatch {
-    pub remote: String,
-    pub canonical: String,
-}
+pub use crate::domain::labels::reconciliation::CaseMismatch;
 
 impl From<ailura_versioning::Error> for Error {
     fn from(err: ailura_versioning::Error) -> Self {
@@ -115,7 +103,7 @@ pub enum Error {
 }
 
 pub fn same_name(left: &str, right: &str) -> bool {
-    left.eq_ignore_ascii_case(right)
+    crate::domain::labels::composition::same_name(left, right)
 }
 
 pub fn local_error(reason: impl Into<String>) -> Error {
