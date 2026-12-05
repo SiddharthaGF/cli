@@ -20,8 +20,10 @@ pub fn register(registry: &mut Registry) -> Result<(), RegistrationError> {
     group.register(crate::commands::list::List)?;
     group.register(crate::commands::show::Show)?;
     group.register(crate::commands::versions::Versions)?;
+    group.register_planned(crate::commands::init::Init::new())?;
+    group.register_planned(crate::commands::update::Update::new())?;
 
-    // TEMPORARY (#24, removal owner #11/#12): raw adapters for init/update/lock/sync.
+    // TEMPORARY (#24, removal owner #12): raw adapters for lock/sync.
     register_legacy(&mut group)?;
 
     registry.register_group(group)?;
@@ -29,20 +31,6 @@ pub fn register(registry: &mut Registry) -> Result<(), RegistrationError> {
 }
 
 fn register_legacy(group: &mut Group) -> Result<(), RegistrationError> {
-    #[derive(clap::Args)]
-    struct InitInput {
-        #[command(flatten)]
-        scope: ScopeArgs,
-        #[command(flatten)]
-        request: crate::InitRequest,
-    }
-    #[derive(clap::Args)]
-    struct UpdateInput {
-        #[command(flatten)]
-        scope: ScopeArgs,
-        #[command(flatten)]
-        request: crate::UpdateRequest,
-    }
     #[derive(clap::Args)]
     struct LockInput {
         #[command(flatten)]
@@ -73,29 +61,6 @@ fn register_legacy(group: &mut Group) -> Result<(), RegistrationError> {
         crate::execute(&group, &mut run_ctx).map_err(|e| e.to_command_error())
     }
 
-    group.register_raw(
-        CommandMetadata::new(
-            "init",
-            "Adopt the standard here: install its artifacts and record the adoption.",
-        )
-        .with_aliases(&["i"]),
-        InitInput::augment_args(clap::Command::new("init")),
-        &[OutputFormat::Human, OutputFormat::Json],
-        |matches: &ArgMatches, ctx: &mut CommandContext<'_>| {
-            let input = InitInput::from_arg_matches(matches)
-                .map_err(|e| CommandError::invalid_usage(e.to_string()))?;
-            run_standards(input.scope, Command::Init(input.request), ctx)
-        },
-    )?;
-    group.register_raw(
-        CommandMetadata::new("update", "Update an existing adoption while preserving local configuration and authorized deviations.").with_aliases(&["u"]),
-        UpdateInput::augment_args(clap::Command::new("update")),
-        &[OutputFormat::Human, OutputFormat::Json],
-        |matches: &ArgMatches, ctx: &mut CommandContext<'_>| {
-            let input = UpdateInput::from_arg_matches(matches).map_err(|e| CommandError::invalid_usage(e.to_string()))?;
-            run_standards(input.scope, Command::Update(input.request), ctx)
-        },
-    )?;
     group.register_raw(
         CommandMetadata::new("lock", "Finalize the adoption record after implementation and required adaptations are completed.").with_aliases(&["l"]),
         LockInput::augment_args(clap::Command::new("lock")),
