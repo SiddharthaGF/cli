@@ -6,7 +6,7 @@ use crate::standard::domain::adoption::{AdoptionInput, CodeownersDecision, Decis
 /// Folds every explicit flag onto the adoption. A flag wins over the record.
 pub(crate) fn fold_common(
     adoption: &mut Adoption,
-    request: &crate::standard::engine::CommonRequest,
+    request: &crate::application::engine::CommonRequest,
 ) -> Result<(), Error> {
     let mut input = AdoptionInput {
         codeowners: Decision::Absent,
@@ -97,10 +97,10 @@ mod tests {
     use std::fs;
 
     use super::fold_common;
+    use crate::application::engine::CommonRequest;
     use crate::cli::InitRequest;
     use crate::standard::adoption::{Adoption, CodeownersMode};
     use crate::standard::config::Config;
-    use crate::standard::engine::CommonRequest;
     use crate::test_support::TempDir;
 
     fn request() -> InitRequest {

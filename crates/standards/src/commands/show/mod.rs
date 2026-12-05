@@ -5,7 +5,7 @@ use serde::Serialize;
 use crate::Error;
 use crate::cli::ScopeArgs;
 use crate::commands::shared::{Artifact, artifact_from_entry, snapshot_from_scope, split_origin};
-use ailura_versioning::snapshot::Snapshot;
+use crate::infrastructure::cache::Snapshot;
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct ShowOutput {
@@ -169,8 +169,8 @@ mod tests {
     use cli_core::output::RenderOutput;
 
     use super::build_show;
+    use crate::infrastructure::cache::Snapshot;
     use crate::test_support::TempDir;
-    use ailura_versioning::snapshot::Snapshot;
 
     fn snapshot() -> (TempDir, Snapshot) {
         let temp = TempDir::new();

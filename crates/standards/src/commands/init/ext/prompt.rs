@@ -1,4 +1,4 @@
-use std::io::{IsTerminal, Write};
+use std::io::IsTerminal;
 
 use cli_core::{InquirePrompter, Prompter};
 
@@ -6,7 +6,6 @@ use crate::Error;
 use crate::commands::init::input::owners;
 use crate::standard::adoption::Adoption;
 use crate::standard::domain::adoption::{AdoptionInput, CodeownersDecision, Decision};
-use crate::standard::materialize::Plan;
 
 /// Asks every answer a flag did not already provide.
 ///
@@ -14,7 +13,7 @@ use crate::standard::materialize::Plan;
 /// what to do with the answers.
 pub(crate) fn ask_common(
     adoption: &mut Adoption,
-    request: &crate::standard::engine::CommonRequest,
+    request: &crate::application::engine::CommonRequest,
     ask_version: bool,
 ) -> Result<(), Error> {
     // interactive mode already resolved by caller; this function is only called in interactive mode.
@@ -135,24 +134,6 @@ pub(crate) fn ask_common(
 }
 
 /// Shows the conflicting files and asks whether to overwrite them.
-pub(crate) fn confirm_overwrite(
-    plan: &Plan,
-    stdout: &mut (impl Write + ?Sized),
-) -> Result<bool, Error> {
-    let conflicts = plan.conflicts();
-    let _ = writeln!(
-        stdout,
-        "{} file(s) differ from the standard:",
-        conflicts.len()
-    );
-    for path in &conflicts {
-        let _ = writeln!(stdout, "  {path}");
-    }
-
-    let p = InquirePrompter;
-    p.confirm("Overwrite them?", false).map_err(map_prompt)
-}
-
 fn map_prompt(err: cli_core::PromptError) -> Error {
     match err {
         cli_core::PromptError::Cancelled => Error::Prompt("cancelled".to_string()),
